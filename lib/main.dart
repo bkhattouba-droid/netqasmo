@@ -15,11 +15,30 @@ const grad = LinearGradient(
 );
 
 const cities = [
-  'أكادير', 'آسفي', 'برشيد', 'بني ملال', 'تازة', 'تطوان', 'الجديدة',
-  'الحسيمة', 'خريبكة', 'خنيفرة', 'الداخلة', 'الدار البيضاء', 'الراشيدية',
-  'الرباط', 'سطات', 'سلا', 'الصويرة', 'طنجة', 'العرائش', 'العيون', 'فاس',
-  'القنيطرة', 'مراكش', 'مكناس', 'الناظور', 'ورزازات', 'وجدة',
+  'أزرو', 'أزمور', 'أزيلال', 'أصيلة', 'أكادير', 'أكنول', 'أولاد تايمة',
+  'آسفي', 'آيت ملول', 'إفران', 'إمزورن', 'إنزكان', 'إيمنتانوت',
+  'ابن أحمد', 'ابن جرير', 'البروج', 'الجديدة', 'الحاجب', 'الحسيمة',
+  'الخميسات', 'الداخلة', 'الدار البيضاء', 'الدروة', 'الراشيدية', 'الرباط',
+  'الرشادية', 'الرماني', 'الريصاني', 'الزمامرة', 'السمارة', 'الصخيرات',
+  'الصويرة', 'العرائش', 'العروي', 'العطاوية', 'العيون', 'العيون الشرقية',
+  'الفقيه بن صالح', 'الفنيدق', 'القصر الكبير', 'القنيطرة', 'المحمدية',
+  'المضيق', 'المنزل', 'الناظور', 'النواصر', 'اليوسفية', 'برشيد', 'بركان',
+  'بنسليمان', 'بني أنصار', 'بني ملال', 'بوجدور', 'بوجنيبة', 'بوزنيقة',
+  'بوعرفة', 'بومالن دادس', 'بويزكارن', 'بيوكرى', 'تارجيست', 'تارودانت',
+  'تازة', 'تازناخت', 'تافراوت', 'تاهلة', 'تاوريرت', 'تاونات', 'تطوان',
+  'تمارة', 'تنجداد', 'تنغير', 'تيزنيت', 'تيفلت', 'تيط مليل', 'تينغير',
+  'جرادة', 'جرسيف', 'جرف الملحة', 'خريبكة', 'خنيفرة', 'دمنات', 'زاكورة',
+  'زايو', 'زرهون', 'سبت الكردان', 'سبت جزولة', 'سطات', 'سلا', 'سوق السبت',
+  'سيدي إفني', 'سيدي بنور', 'سيدي سليمان', 'سيدي قاسم', 'سيدي يحيى الغرب',
+  'شفشاون', 'شيشاوة', 'صفرو', 'طاطا', 'طانطان', 'طرفاية', 'طنجة', 'فاس',
+  'فجيج', 'قصبة تادلة', 'قلعة السراغنة', 'قلعة مكونة', 'كرسيف', 'كلميم',
+  'مارتيل', 'مراكش', 'مرتيل', 'مريرت', 'مشرع بلقصيري', 'مكناس', 'ميدلت',
+  'ميسور', 'واد زم', 'واد لاو', 'وادي أمليل', 'ورزازات', 'وزان', 'وجدة',
 ];
+
+String norm(String s) => s.trim().replaceAll(RegExp('[أإآ]'), 'ا');
+String canon(String s) => cities.firstWhere((c) => norm(c) == norm(s),
+    orElse: () => s.trim());
 
 final trips = FirebaseFirestore.instance.collection('trips');
 String get myId => FirebaseAuth.instance.currentUser!.uid;
@@ -230,17 +249,20 @@ class Home extends StatelessWidget {
 Widget cityBox(String label, String? value, ValueChanged<String?> onChanged) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: DropdownButtonFormField<String>(
-      initialValue: value,
-      decoration: field(label, Icons.location_on),
-      items: [
-        for (final c in cities) DropdownMenuItem(value: c, child: Text(c)),
-      ],
-      onChanged: onChanged,
+    child: Autocomplete<String>(
+      initialValue: TextEditingValue(text: value ?? ''),
+      optionsBuilder: (v) =>
+          cities.where((c) => norm(c).contains(norm(v.text))),
+      onSelected: onChanged,
+      fieldViewBuilder: (context, controller, focus, submit) => TextField(
+        controller: controller,
+        focusNode: focus,
+        decoration: field(label, Icons.location_on),
+        onChanged: (t) => onChanged(t.trim().isEmpty ? null : canon(t)),
+      ),
     ),
   );
 }
-
 class Search extends StatefulWidget {
   const Search({super.key});
 
