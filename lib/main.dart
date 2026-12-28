@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'more.dart';
 
 const dark = Color(0xFF00695C);
 const teal = Color(0xFF009688);
@@ -54,7 +55,7 @@ class App extends StatelessWidget {
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snap) =>
-            snap.data == null ? const Login() : const Home(),
+            snap.data == null ? const Login() : const Gate(),
       ),
     );
   }
