@@ -1,6 +1,27 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
+const dark = Color(0xFF00695C);
+const teal = Color(0xFF009688);
+const light = Color(0xFF4DB6AC);
+const bg = Color(0xFFF3FAF8);
+const grad = LinearGradient(
+  colors: [dark, teal, light],
+  begin: Alignment.topRight,
+  end: Alignment.bottomLeft,
+);
+
+const cities = [
+  'أكادير', 'آسفي', 'برشيد', 'بني ملال', 'تازة', 'تطوان', 'الجديدة',
+  'الحسيمة', 'خريبكة', 'خنيفرة', 'الداخلة', 'الدار البيضاء', 'الراشيدية',
+  'الرباط', 'سطات', 'سلا', 'الصويرة', 'طنجة', 'العرائش', 'العيون', 'فاس',
+  'القنيطرة', 'مراكش', 'مكناس', 'الناظور', 'ورزازات', 'وجدة',
+];
+
+final trips = FirebaseFirestore.instance.collection('trips');
+String get myId => FirebaseAuth.instance.currentUser!.uid;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +42,15 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Netqasmo',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
+      theme: ThemeData(
+        colorScheme:
+            ColorScheme.fromSeed(seedColor: teal).copyWith(primary: dark),
+        scaffoldBackgroundColor: bg,
+      ),
+      builder: (context, child) =>
+          Directionality(textDirection: TextDirection.rtl, child: child!),
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snap) =>
@@ -31,6 +59,44 @@ class App extends StatelessWidget {
     );
   }
 }
+
+InputDecoration field(String label, IconData icon) => InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: teal),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
+      ),
+    );
+
+Widget box(Widget child) => Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Material(color: Colors.transparent, child: child),
+    );
+
+Widget gradButton(String text, VoidCallback onTap) => Container(
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: grad,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: TextButton(
+        onPressed: onTap,
+        child: Center(
+          child: Text(text,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold)),
+        ),
+      ),
+    );
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -62,27 +128,57 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('نتقاسمو')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.zero,
         children: [
-          TextField(
-            controller: email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email'),
+          Container(
+            height: 280,
+            decoration: const BoxDecoration(
+              gradient: grad,
+              borderRadius:
+                  BorderRadius.vertical(bottom: Radius.circular(48)),
+            ),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.directions_car, size: 60, color: teal),
+                ),
+                SizedBox(height: 12),
+                Text('نتقاسمو',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.bold)),
+                Text('نتقاسمو الطريق',
+                    style: TextStyle(color: Colors.white70)),
+              ],
+            ),
           ),
-          TextField(
-            controller: pass,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'كلمة السر'),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(children: [
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: field('الإيميل', Icons.email),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: field('كلمة السر', Icons.lock),
+              ),
+              const SizedBox(height: 24),
+              gradButton('دخول', () => submit(false)),
+              TextButton(
+                  onPressed: () => submit(true),
+                  child: const Text('صايب حساب جديد')),
+              Text(error, style: const TextStyle(color: Colors.red)),
+            ]),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-              onPressed: () => submit(false), child: const Text('دخول')),
-          TextButton(
-              onPressed: () => submit(true),
-              child: const Text('حساب جديد')),
-          Text(error, style: const TextStyle(color: Colors.red)),
         ],
       ),
     );
@@ -94,14 +190,280 @@ class Home extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('نتقاسمو')),
-      body: Center(
-        child: FilledButton(
-          onPressed: () => FirebaseAuth.instance.signOut(),
-          child: const Text('خروج'),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          foregroundColor: Colors.white,
+          flexibleSpace: Container(
+              decoration: const BoxDecoration(gradient: grad)),
+          title: const Text('نتقاسمو',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () => FirebaseAuth.instance.signOut(),
+            ),
+          ],
+          bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            tabs: [
+              Tab(icon: Icon(Icons.search), text: 'قلب'),
+              Tab(icon: Icon(Icons.add_circle), text: 'زيد رحلة'),
+              Tab(icon: Icon(Icons.directions_car), text: 'رحلاتي'),
+            ],
+          ),
         ),
+        body: TabBarView(children: [
+          const Search(),
+          const AddTrip(),
+          TripList(trips.where('uid', isEqualTo: myId)),
+        ]),
       ),
     );
+  }
+}
+
+Widget cityBox(String label, String? value, ValueChanged<String?> onChanged) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: field(label, Icons.location_on),
+      items: [
+        for (final c in cities) DropdownMenuItem(value: c, child: Text(c)),
+      ],
+      onChanged: onChanged,
+    ),
+  );
+}
+
+class Search extends StatefulWidget {
+  const Search({super.key});
+
+  @override
+  State<Search> createState() => _SearchState();
+}
+
+class _SearchState extends State<Search> {
+  String? city;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(children: [
+        cityBox('فين بغيتي تمشي؟', city, (v) => setState(() => city = v)),
+        Expanded(
+          child: city == null
+              ? const Center(
+                  child: Icon(Icons.map, size: 100, color: light))
+              : TripList(
+                  trips.where('cities', arrayContains: city),
+                  key: ValueKey(city),
+                ),
+        ),
+      ]),
+    );
+  }
+}
+
+class TripList extends StatelessWidget {
+  const TripList(this.query, {super.key});
+  final Query<Map<String, dynamic>> query;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: query.snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Center(child: Text('وقع مشكل: ${snap.error}'));
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final limit = DateTime.now().subtract(const Duration(hours: 2));
+        final docs = snap.data!.docs
+            .where((d) => (d['date'] as Timestamp).toDate().isAfter(limit))
+            .toList()
+          ..sort((a, b) =>
+              (a['date'] as Timestamp).compareTo(b['date'] as Timestamp));
+        if (docs.isEmpty) {
+          return const Center(child: Text('ما كاين حتى رحلة دابا'));
+        }
+        return ListView(
+          padding: const EdgeInsets.all(8),
+          children: [for (final d in docs) tripCard(d)],
+        );
+      },
+    );
+  }
+
+  Widget tripCard(QueryDocumentSnapshot<Map<String, dynamic>> d) {
+    final t = (d['date'] as Timestamp).toDate();
+    final stops = List<String>.from(d['stops']);
+    final minute = t.minute.toString().padLeft(2, '0');
+    return box(Column(children: [
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: const BoxDecoration(
+          gradient: grad,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.directions_car, color: Colors.white),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('من ${d['from']} إلى ${d['to']}',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold)),
+          ),
+        ]),
+      ),
+      ListTile(
+        subtitle: SelectableText(
+          '📅 ${t.day}/${t.month}/${t.year}   🕒 ${t.hour}:$minute\n'
+          '${stops.isEmpty ? '' : '📍 كيدوز من: ${stops.join('، ')}\n'}'
+          '💺 البلايص: ${d['seats']}\n📞 ${d['phone']}',
+          style: const TextStyle(fontSize: 15, height: 1.8),
+        ),
+        trailing: d['uid'] == myId
+            ? IconButton(
+                icon: const Icon(Icons.delete, color: Colors.redAccent),
+                onPressed: () => d.reference.delete(),
+              )
+            : null,
+      ),
+    ]));
+  }
+}
+
+class AddTrip extends StatefulWidget {
+  const AddTrip({super.key});
+
+  @override
+  State<AddTrip> createState() => _AddTripState();
+}
+
+class _AddTripState extends State<AddTrip> {
+  String? from, to;
+  final stops = <String>{};
+  DateTime? day;
+  TimeOfDay? time;
+  int seats = 3;
+  final phone = TextEditingController();
+
+  void say(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> save() async {
+    if (from == null ||
+        to == null ||
+        from == to ||
+        day == null ||
+        time == null ||
+        phone.text.trim().isEmpty) {
+      say('عمر كاع الخانات');
+      return;
+    }
+    final date = DateTime(
+        day!.year, day!.month, day!.day, time!.hour, time!.minute);
+    if (date.isBefore(DateTime.now())) {
+      say('هاد الوقت فات');
+      return;
+    }
+    final way = stops.where((c) => c != from && c != to).toList();
+    try {
+      await trips.add({
+        'uid': myId,
+        'from': from,
+        'to': to,
+        'stops': way,
+        'cities': [...way, to],
+        'date': Timestamp.fromDate(date),
+        'seats': seats,
+        'phone': phone.text.trim(),
+      });
+      if (mounted) say('تزادت الرحلة ✅');
+    } on FirebaseException catch (e) {
+      if (mounted) say(e.message ?? e.code);
+    }
+  }
+
+  Future<void> pickDay() async {
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 90)),
+    );
+    if (mounted && picked != null) setState(() => day = picked);
+  }
+
+  Future<void> pickTime() async {
+    final picked = await showTimePicker(
+        context: context, initialTime: TimeOfDay.now());
+    if (mounted && picked != null) setState(() => time = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      cityBox('منين غادي', from, (v) => setState(() => from = v)),
+      cityBox('فين غادي', to, (v) => setState(() => to = v)),
+      box(ExpansionTile(
+        shape: const Border(),
+        leading: const Icon(Icons.route, color: teal),
+        title: Text('المدن اللي فالطريق (${stops.length})'),
+        children: [
+          Wrap(spacing: 8, children: [
+            for (final c in cities)
+              FilterChip(
+                label: Text(c),
+                selected: stops.contains(c),
+                onSelected: (on) =>
+                    setState(() => on ? stops.add(c) : stops.remove(c)),
+              ),
+          ]),
+        ],
+      )),
+      box(ListTile(
+        leading: const Icon(Icons.calendar_today, color: teal),
+        title: Text(day == null
+            ? 'اختار النهار'
+            : '${day!.day}/${day!.month}/${day!.year}'),
+        onTap: pickDay,
+      )),
+      box(ListTile(
+        leading: const Icon(Icons.access_time, color: teal),
+        title: Text(time == null ? 'اختار الوقت' : time!.format(context)),
+        onTap: pickTime,
+      )),
+      box(ListTile(
+        leading: const Icon(Icons.event_seat, color: teal),
+        title: Text('البلايص: $seats'),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            icon: const Icon(Icons.remove_circle),
+            onPressed: seats > 1 ? () => setState(() => seats--) : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle),
+            onPressed: seats < 7 ? () => setState(() => seats++) : null,
+          ),
+        ]),
+      )),
+      TextField(
+        controller: phone,
+        keyboardType: TextInputType.phone,
+        decoration: field('النمرة ديالك', Icons.phone),
+      ),
+      const SizedBox(height: 16),
+      gradButton('نشر الرحلة', save),
+    ]);
   }
 }
